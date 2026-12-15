@@ -2376,7 +2376,8 @@ loadIndex().then(()=>{$("loadNote").textContent="";
   if(ARCH_SHOWN&&!$("lobby").hidden&&!pageNow())ARCH.fl("btn_seen_home");if(ARCH_SHOWN)ARCH.watchBtns();   // home view for the button copy test
   applyFix().then(ok=>{if(ok&&!$("end").hidden){const v=store.get(DAILY_KEY);renderEnd({mode:"daily",num:v.num,date:v.date,results:v.results})}})})
   .catch(()=>{$("loadNote").textContent="Couldn't load the prompt book. Refresh to try again."});
-</script><!-- Ezoic (staging only, from Kyle, Dec 15): show the ads -->
+</script>
+<!-- Ezoic (staging only, from Kyle, Dec 15): show the ads -->
 <script>
   ezstandalone.cmd.push(function () {
     ezstandalone.showAds();
