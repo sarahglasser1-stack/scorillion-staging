@@ -113,7 +113,7 @@ body.in-lobby .tline,body.in-end .tline{opacity:0}
 #ball.fly{animation:spin .5s steps(4) infinite}
 @keyframes spin{to{rotate:360deg}}
 canvas.px{image-rendering:pixelated;position:absolute}
-#stadium{left:50%;transform:translateX(-50%) translateY(var(--lift,0px));bottom:0;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
+#stadium{left:50%;transform:translateX(-50%) translateY(var(--lift,0px)) scale(var(--sc,1));transform-origin:50% 100%;bottom:0;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
 @media (prefers-reduced-motion:reduce){#stadium{transition:none}}
 .cloud{position:absolute;opacity:.55}
 
@@ -232,6 +232,7 @@ body.in-end #altPlate{visibility:hidden}
 .adslot{display:none}
 html.ads-preview .adslot{display:flex;align-items:center;justify-content:center;margin:22px auto;width:100%;max-width:336px;min-height:250px;border:2px dashed #5d739c;background:repeating-linear-gradient(45deg,rgba(93,115,156,.10) 0 10px,rgba(93,115,156,.04) 10px 20px);color:#8d97b5;font-size:15px;letter-spacing:.14em;text-align:center}
 html.ads-preview .adslot[data-size="320x50"]{min-height:50px;max-width:320px;margin:14px auto}
+html.ez-anchor .adslot{display:none!important} /* real Ezoic ads are showing: drop the gray staging boxes */
 /* thin dark footer links on home + end screen (Sarah, Dec 11): ABOUT · FAQ · PRIVACY · CONTACT */
 .sitefoot{font-size:14px;letter-spacing:.14em;color:#4f5a7a;text-align:center;line-height:1.6}
 .sitefoot a{color:#4f5a7a;text-decoration:none;margin:0 7px}.sitefoot a:hover{color:var(--dim)}
@@ -524,6 +525,8 @@ body:not(.kb) #game,
 #lobbyFoot {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
+/* Ezoic anchor ad (Dec 15): on computers, take the ad's height out of the empty space above the logo so the menu and stadium keep their room */
+@media (min-width:721px) and (min-height:501px){#lobby{padding-top:calc(env(safe-area-inset-top,0px) + max(70px,calc(20vh - var(--ez-anchor-bottom-h,0px))))}}
 /* Lift the stadium above the anchor on the home screen (from Ezoic, Dec 15). */
 body.in-lobby #world {
   bottom: var(--ez-anchor-bottom-h, 0px);
@@ -1525,11 +1528,19 @@ function buildWorld(){
   setAlt(curAlt,true); if(window._tl!=null) tierLines(window._tl); fitStadium();
 }
 // On the home screen, sink the stadium below the menu text so they never overlap; it rises back when play starts.
-function fitStadium(){const st=$("stadium");if(!st)return;let lift=0;
+function fitStadium(){const st=$("stadium");if(!st)return;let lift=0,sc=1;
   if(document.body.classList.contains("in-lobby")){
-    const top=window.innerHeight-parseFloat(st.style.bottom)-st.offsetHeight+Y(curAlt);
-    lift=Math.max(0,Math.ceil($("howBtn").getBoundingClientRect().bottom+$("lobby").scrollTop+16-top))}
-  st.style.setProperty("--lift",lift+"px")}
+    // Dec 15: measure from the world's real bottom (it moves up by the Ezoic anchor ad's height), and on short screens
+    // sink it below HOW TO PLAY as before, but if less than 65% of it would show above the footer, shrink it (down to 45%) first.
+    const wb=parseFloat(getComputedStyle($("world")).bottom)||0, h=st.offsetHeight;
+    const bottom0=window.innerHeight-wb-parseFloat(st.style.bottom)+Y(curAlt);
+    const limit=$("howBtn").getBoundingClientRect().bottom+$("lobby").scrollTop+16;
+    const foot=$("lobbyFoot").getBoundingClientRect().top, room=foot-limit;
+    if(bottom0-h<limit){if(room<.65*h)sc=Math.max(.45,Math.min(1,room/(.65*h)));lift=Math.max(0,Math.ceil(limit-(bottom0-h*sc)))}}
+  st.style.setProperty("--lift",lift+"px");st.style.setProperty("--sc",sc.toFixed(3))}
+// Ezoic sets --ez-anchor-bottom-h when its bottom ad appears or changes size, after the page has laid out: re-fit then.
+{let lastWB=null;setInterval(()=>{const w=$("world");if(!w)return;const v=getComputedStyle(w).bottom;if(v!==lastWB){lastWB=v;
+  document.documentElement.classList.toggle("ez-anchor",parseFloat(v)>0);fitStadium()}},500)}
 // climbing into a sunrise: night navy at the start, light morning blue near the top
 const SKY=[[0,[16,20,54]],[700,[17,24,62]],[2000,[21,32,76]],[5000,[28,46,98]],[12000,[35,60,116]],[22000,[40,70,130]],[35000,[46,80,142]]]; // subtle: even the top stays a deep blue
 function skyAt(ft){for(let i=1;i<SKY.length;i++){if(ft<=SKY[i][0]){const [a,ca]=SKY[i-1],[b,cb]=SKY[i];const f=(ft-a)/(b-a);return "rgb("+ca.map((v,k)=>Math.round(v+(cb[k]-v)*f)).join(",")+")"}}return "rgb(178,222,250)"}
