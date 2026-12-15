@@ -525,8 +525,8 @@ body:not(.kb) #game,
 #lobbyFoot {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
-/* Ezoic anchor ad (Dec 15): on computers, take the ad's height out of the empty space above the logo so the menu and stadium keep their room */
-@media (min-width:721px) and (min-height:501px){#lobby{padding-top:calc(env(safe-area-inset-top,0px) + max(70px,calc(20vh - var(--ez-anchor-bottom-h,0px))))}}
+/* short screens with the Ezoic anchor: tighter home menu so the stadium stays in view (Dec 15) */
+#lobby.tight{gap:10px}#lobby.tight .lobby-col{gap:10px}#lobby.tight .logo{font-size:clamp(28px,9vh,64px)}
 /* Lift the stadium above the anchor on the home screen (from Ezoic, Dec 15). */
 body.in-lobby #world {
   bottom: var(--ez-anchor-bottom-h, 0px);
@@ -1528,15 +1528,23 @@ function buildWorld(){
   setAlt(curAlt,true); if(window._tl!=null) tierLines(window._tl); fitStadium();
 }
 // On the home screen, sink the stadium below the menu text so they never overlap; it rises back when play starts.
-function fitStadium(){const st=$("stadium");if(!st)return;let lift=0,sc=1;
+function fitStadium(){const st=$("stadium");if(!st)return;let lift=0,sc=1;const lb=$("lobby");
+  lb.style.paddingTop="";lb.classList.remove("tight");
   if(document.body.classList.contains("in-lobby")){
-    // Dec 15: measure from the world's real bottom (it moves up by the Ezoic anchor ad's height), and on short screens
-    // sink it below HOW TO PLAY as before, but if less than 65% of it would show above the footer, shrink it (down to 45%) first.
+    // Dec 15: keep the stadium in view under HOW TO PLAY, even with the Ezoic anchor ad taking the bottom of the screen.
+    // Measure from the world's real bottom (raised by the ad). If the gap above the footer is too small, first take
+    // space from the empty band above the logo, then tighten the menu, then shrink the stadium (never below 45%).
     const wb=parseFloat(getComputedStyle($("world")).bottom)||0, h=st.offsetHeight;
     const bottom0=window.innerHeight-wb-parseFloat(st.style.bottom)+Y(curAlt);
-    const limit=$("howBtn").getBoundingClientRect().bottom+$("lobby").scrollTop+16;
-    const foot=$("lobbyFoot").getBoundingClientRect().top, room=foot-limit;
-    if(bottom0-h<limit){if(room<.65*h)sc=Math.max(.45,Math.min(1,room/(.65*h)));lift=Math.max(0,Math.ceil(limit-(bottom0-h*sc)))}}
+    const foot=$("lobbyFoot").getBoundingClientRect().top;
+    const lim=()=>$("howBtn").getBoundingClientRect().bottom+lb.scrollTop+16;
+    const want=Math.min(.65*h,Math.max(110,.65*h*.6));
+    if(foot-lim()<want&&window.innerWidth>720){
+      const P=parseFloat(getComputedStyle(lb).paddingTop),cut=Math.min(want-(foot-lim()),Math.max(0,P-70));
+      if(cut>0)lb.style.paddingTop=(P-cut)+"px";
+      if(foot-lim()<want)lb.classList.add("tight")}
+    const limit=lim(), room=foot-limit;
+    if(room<.65*h){sc=Math.max(.45,room/(.65*h));lift=Math.ceil(limit-(bottom0-h*sc))}else if(bottom0-h<limit)lift=Math.ceil(limit-(bottom0-h))}
   st.style.setProperty("--lift",lift+"px");st.style.setProperty("--sc",sc.toFixed(3))}
 // Ezoic sets --ez-anchor-bottom-h when its bottom ad appears or changes size, after the page has laid out: re-fit then.
 {let lastWB=null;setInterval(()=>{const w=$("world");if(!w)return;const v=getComputedStyle(w).bottom;if(v!==lastWB){lastWB=v;
