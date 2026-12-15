@@ -515,6 +515,15 @@ body.in-end .hud,body.in-lobby .hud{top:0;padding-top:calc(env(safe-area-inset-t
 .meta .nw{white-space:nowrap}#card .h{text-wrap:balance}
 @media (max-width:720px){body:has(#result:not([hidden])) #you{opacity:0}}
 @media (max-width:520px){.meta .sep{display:block;height:0;overflow:hidden}.btn.go{font-size:clamp(18px,5.8vw,24px);letter-spacing:.12em;text-indent:.12em;padding:14px 10px}}
+/* Ezoic anchor ad (from Ezoic, Dec 15): lift the fixed panels above the bottom anchor ad. Falls back to 0 when there's no anchor. */
+body:not(.kb) #game,
+#lobby,
+#end {
+  bottom: var(--ez-anchor-bottom-h, 0px);
+}
+#lobbyFoot {
+  bottom: var(--ez-anchor-bottom-h, 0px);
+}
 </style>
 </head>
 <body>
