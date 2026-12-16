@@ -533,6 +533,7 @@ body:not(.kb) #game,
 body.in-lobby #world {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
+:root{--home-scale:.8}
 </style>
 </head>
 <body>
@@ -1534,11 +1535,14 @@ function buildWorld(){
 function fitStadium(){fitLobby()}
 // Computers: the home menu sits centered between the top bar and the footer (above the Ezoic anchor ad when it shows).
 // If it doesn't fit, scale the whole menu down evenly (never below 70%) instead of letting it run under the footer.
+// Dec 16 (Sarah): with ads on, the computer home screen felt cramped, so the whole menu runs at --home-scale (80%).
 function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom="";
   if(window.innerWidth<=720||!document.body.classList.contains("in-lobby"))return;
+  const S=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--home-scale"))||1;
+  const set=z=>{for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom=z.toFixed(3)};if(S!==1)set(S);
   const C=$("howBtn").getBoundingClientRect().bottom-lb.firstElementChild.getBoundingClientRect().top;
   const avail=$("lobbyFoot").getBoundingClientRect().top-16-(lb.getBoundingClientRect().top+70);
-  if(C>avail){const z=Math.max(.7,avail/C);for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom=z.toFixed(3)}}
+  if(C>avail)set(Math.max(.56,S*avail/C))}
 // Ezoic sets --ez-anchor-bottom-h when its bottom ad shows: hide the gray staging ad boxes then.
 {let lastWB=null;setInterval(()=>{const w=$("world");if(!w)return;const v=getComputedStyle(w).bottom;if(v!==lastWB){lastWB=v;
   document.documentElement.classList.toggle("ez-anchor",parseFloat(v)>0);fitLobby()}},500)}
