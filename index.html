@@ -525,7 +525,7 @@ body:not(.kb) #game,
 #lobbyFoot {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
-@media (min-width:721px) and (min-height:501px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 112px);padding-bottom:86px}}
+@media (min-width:721px) and (min-height:501px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 98px);padding-bottom:86px}}
 /* Sarah, Dec 16: on phones the menu sat cramped near the top; center it between the menu button and the footer instead */
 @media (max-width:720px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 132px);padding-bottom:84px}}
 /* Sarah, Dec 15: remove the stadium; the glow (#glow) stays */
@@ -535,7 +535,7 @@ body:not(.kb) #game,
 body.in-lobby #world {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
-:root{--home-scale:.8}
+:root{--home-scale:.85}
 </style>
 </head>
 <body>
@@ -1537,7 +1537,7 @@ function buildWorld(){
 function fitStadium(){fitLobby()}
 // Computers: the home menu sits centered between the top bar and the footer (above the Ezoic anchor ad when it shows).
 // If it doesn't fit, scale the whole menu down evenly (never below 70%) instead of letting it run under the footer.
-// Dec 16 (Sarah): with ads on, the computer home screen felt cramped, so the whole menu runs at --home-scale (80%).
+// Dec 16 (Sarah): with ads on, the computer home screen felt cramped, so the whole menu runs at --home-scale (85%).
 function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom="";
   if(!document.body.classList.contains("in-lobby"))return;
   const S=window.innerWidth<=720?1:(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--home-scale"))||1);
