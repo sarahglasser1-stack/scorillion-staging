@@ -259,7 +259,7 @@ async function load(){
   try{
     const [r,idx]=await Promise.all([
       fetch(SUPA.url+"/rest/v1/rpc/dash_public",{method:"POST",headers:{apikey:SUPA.key,"Content-Type":"application/json"},body:"{}"}).then(r=>{if(!r.ok)throw r.status;return r.json()}),
-      fetch("data/index.json").then(r=>r.json()).catch(()=>({}))]);
+      fetch("https://scorillion.io/data/index.json").catch(()=>fetch("data/index.json")).then(r=>r.json()).catch(()=>({}))]);
     const names={},fams={};for(const c of idx.cats||[])names[c.id]=c.q;for(const f of idx.fams||[])fams[f.fam]=f.q;
     const qn=pid=>{const [fam,...v]=pid.split(":");return names[pid]||(fams[fam]?fams[fam].replace("{v}",v.join(":")):pid)};
     for(const c of r.deep||[])c.q=qn(c.prompt);
