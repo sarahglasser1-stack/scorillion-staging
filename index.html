@@ -525,8 +525,6 @@ body:not(.kb) #game,
 #lobbyFoot {
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
-/* short screens with the Ezoic anchor: tighter home menu so the stadium stays in view (Dec 15) */
-#lobby.tight{gap:10px}#lobby.tight .lobby-col{gap:10px}#lobby.tight .logo{font-size:clamp(28px,9vh,64px)}
 /* Lift the stadium above the anchor on the home screen (from Ezoic, Dec 15). */
 body.in-lobby #world {
   bottom: var(--ez-anchor-bottom-h, 0px);
@@ -1529,20 +1527,23 @@ function buildWorld(){
 }
 // On the home screen, sink the stadium below the menu text so they never overlap; it rises back when play starts.
 function fitStadium(){const st=$("stadium");if(!st)return;let lift=0,sc=1;const lb=$("lobby");
-  lb.style.paddingTop="";lb.classList.remove("tight");
+  lb.style.paddingTop="";for(const c of lb.children)c.style.zoom="";
   if(document.body.classList.contains("in-lobby")){
     // Dec 15: keep the stadium in view under HOW TO PLAY, even with the Ezoic anchor ad taking the bottom of the screen.
     // Measure from the world's real bottom (raised by the ad). If the gap above the footer is too small, first take
-    // space from the empty band above the logo, then tighten the menu, then shrink the stadium (never below 45%).
+    // space from the empty band above the logo, then scale the menu down evenly, then shrink the stadium (never below 45%).
     const wb=parseFloat(getComputedStyle($("world")).bottom)||0, h=st.offsetHeight;
     const bottom0=window.innerHeight-wb-parseFloat(st.style.bottom)+Y(curAlt);
     const foot=$("lobbyFoot").getBoundingClientRect().top;
     const lim=()=>$("howBtn").getBoundingClientRect().bottom+lb.scrollTop+16;
-    const want=Math.min(.65*h,Math.max(110,.65*h*.6));
+    const want=Math.min(.65*h,Math.max(140,.5*h));
     if(foot-lim()<want&&window.innerWidth>720){
       const P=parseFloat(getComputedStyle(lb).paddingTop),cut=Math.min(want-(foot-lim()),Math.max(0,P-70));
       if(cut>0)lb.style.paddingTop=(P-cut)+"px";
-      if(foot-lim()<want)lb.classList.add("tight")}
+      const short=want-(foot-lim());
+      // still short: scale the whole menu (logo, text, buttons and the gaps between them) down evenly, never below 70%
+      if(short>0){const top=lb.firstElementChild.getBoundingClientRect().top,C=$("howBtn").getBoundingClientRect().bottom-top;
+        const z=Math.max(.7,(C-short)/C);for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom=z.toFixed(3)}}
     const limit=lim(), room=foot-limit;
     if(room<.65*h){sc=Math.max(.45,room/(.65*h));lift=Math.ceil(limit-(bottom0-h*sc))}else if(bottom0-h<limit)lift=Math.ceil(limit-(bottom0-h))}
   st.style.setProperty("--lift",lift+"px");st.style.setProperty("--sc",sc.toFixed(3))}
