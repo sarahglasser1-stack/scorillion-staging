@@ -526,8 +526,6 @@ body:not(.kb) #game,
   bottom: var(--ez-anchor-bottom-h, 0px);
 }
 @media (min-width:721px) and (min-height:501px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 70px);padding-bottom:86px}}
-/* Sarah, Dec 15: remove the stadium; the glow (#glow) stays */
-#stadium{display:none!important}
 #glow{bottom:var(--ez-anchor-bottom-h,0px)} /* keep the faint light just above the anchor ad */
 /* Lift the stadium above the anchor on the home screen (from Ezoic, Dec 15). */
 body.in-lobby #world {
@@ -1530,8 +1528,14 @@ function buildWorld(){
   setAlt(curAlt,true); if(window._tl!=null) tierLines(window._tl); fitStadium();
 }
 // On the home screen, sink the stadium below the menu text so they never overlap; it rises back when play starts.
-// Dec 15 (Sarah): no stadium on the home screen anymore, only the faint glow at the bottom. Kept as a no-op for old callers.
-function fitStadium(){fitLobby()}
+// Dec 16: stadium back on the home screen with Ezoic's fix (subtract the anchor ad height).
+function fitStadium(){fitLobby();const st=$("stadium");if(!st)return;let lift=0;
+  if(document.body.classList.contains("in-lobby")){
+    const top=window.innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ez-anchor-bottom-h"))||0)-parseFloat(st.style.bottom)-st.offsetHeight+Y(curAlt);
+    lift=Math.max(0,Math.ceil($("howBtn").getBoundingClientRect().bottom+$("lobby").scrollTop+16-top))}
+  st.style.setProperty("--lift",lift+"px")}
+// From Ezoic (Kyle, Dec 16): re-fit the stadium whenever the anchor ad loads or closes.
+new MutationObserver(fitStadium).observe(document.documentElement,{attributes:true,attributeFilter:["style"]});
 // Computers: the home menu sits centered between the top bar and the footer (above the Ezoic anchor ad when it shows).
 // If it doesn't fit, scale the whole menu down evenly (never below 70%) instead of letting it run under the footer.
 function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom="";
