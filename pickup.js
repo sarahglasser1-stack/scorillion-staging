@@ -16,8 +16,10 @@
 (function(){
 "use strict";
 const PK={MAX:8, MIN_N:300, FOULS:3, CLOCK0:12, CLOCK_MIN:5, LAPS_PER_Q:2, AUTO_TIP:20000, AUTO_FULL:6, GRACE:500, OT_LAP:10};   // from lap OT_LAP on it's overtime: one more foul and you're out, no and-ones
-const MIX={mix:["football","basketball","baseball"],football:["football"],basketball:["basketball"]};
-const MIX_NAME={mix:"MIX",football:"FOOTBALL",basketball:"BASKETBALL"};
+// MIX = football (NFL + college), basketball and baseball; NFL / NBA / MLB use the same rules as PLAY NFL / NBA / MLB (SPORT[x].ok)
+const MIX={mix:p=>["football","basketball","baseball"].includes(p.s),nfl:p=>sportOk("nfl",p),nba:p=>sportOk("nba",p),mlb:p=>sportOk("mlb",p)};
+const MIX_NAME={mix:"MIX",nfl:"NFL",nba:"NBA",mlb:"MLB"};
+function sportOk(sp,p){try{return typeof SPORT!=="undefined"&&SPORT[sp]?!!SPORT[sp].ok(p):p.s===({nfl:"football",nba:"basketball",mlb:"baseball"})[sp]}catch(e){return false}}
 const CODE_ABC="BCDFGHJKLMNPQRSTVWXZ";   // no vowels, so a random code never spells a word
 
 // ---------- names: same rules as the leaderboard's board_clean() (supabase/leaderboard.sql) ----------
@@ -121,7 +123,7 @@ async function hostPool(){if(POOL)return POOL;
   const by=new Map(allPrompts().map(p=>[p.id,p])), ids=new Set(), today=gameNumber()-1+SLATE_SHIFT, spoil=new Set();
   const L=LINEUP||{};
   for(const d in (L.days||{}))for(const id of L.days[d])(+d<today?ids:spoil).add(id)
-  const sp=L.sports||{};for(const s in sp){const k=sportNumber()-1;for(const d in (sp[s].days||{}))for(const id of sp[s].days[d])(+d<k?ids:spoil).add(id)}
+  const sp=L.sports||{};for(const s in sp){const k=sportNumber(s)-1;for(const d in (sp[s].days||{}))for(const id of sp[s].days[d])(+d<k?ids:spoil).add(id)}
   POOL=[...ids].filter(id=>!spoil.has(id)).map(id=>by.get(id)).filter(p=>p&&p.n>=PK.MIN_N);
   return POOL}
 function clockMs(){return Math.max(PK.CLOCK_MIN,PK.CLOCK0-((S.lap||1)-1))*1000}
@@ -130,7 +132,7 @@ async function hostLoad(){const p=allPrompts().find(x=>x.id===S.q.id);if(!p)thro
   if(p.no1){const nk=p.no1.split("|").map(keyOf);entries=entries.filter(x=>!nk.includes(keyOf(x.n)))}
   IDX=buildIndex(entries);IDX.things=p.kind==="cat"&&NONPERSON.has(p.id);IDX.pid=p.id;
   IDX.sport=((p.kind==="cat"?INDEX.cats.find(c=>c.id===p.id):(INDEX.fams||[]).find(f=>f.fam===p.fam))||{}).s;IDX.teamNames=p.kind==="cat"&&TEAMNAMES.has(p.id);IDX.size=entries.length}
-async function newQuestion(){const pool=(await hostPool()).filter(p=>MIX[S.mix||"mix"].includes(p.s));
+async function newQuestion(){const all=await hostPool();let pool=all.filter(MIX[S.mix]||MIX.mix);if(pool.length<5)pool=all.filter(MIX.mix);
   let left=pool.filter(p=>!S.used.includes(p.id));if(!left.length){S.used=[];left=pool}
   if(!left.length){S.q={id:"",label:"",q:"no questions loaded. try again in a bit."};return}
   const p=left[Math.floor(Math.random()*left.length)];S.used.push(p.id);
