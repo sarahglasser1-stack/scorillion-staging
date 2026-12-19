@@ -200,9 +200,12 @@ function applyState(st,local){if(!st)return;
     if(HOST){HOST=false;clearTimeout(hostTimer);clearInterval(autoTimer);autoTimer=null}
     st._rx=Date.now();S=st}
   if(S.ph==="lobby")lastQn=0;
-  if(S.ph==="play"&&S.tk!==lastTk){lastTk=S.tk;deadline=performance.now()+(S.ms||0);waiting=false;sugg=null;
+  if(S.ph==="play"&&S.tk!==lastTk){const prevTk=lastTk;lastTk=S.tk;deadline=performance.now()+(S.ms||0);waiting=false;sugg=null;
     const mine=S.players[S.turn]&&S.players[S.turn].id===ME.id;const inp=$("pkIn");
-    if(inp){inp.value="";if(mine&&matchMedia("(pointer: fine)").matches)setTimeout(()=>inp.focus({preventScroll:true}),30)}
+    // Sarah, Dec 19 (player ask): you can type your next answer while someone else has the rock. It stays in the box
+    // until you shoot it; it's cleared only after your own shot or when the question changes.
+    if(inp){if(shotTk===prevTk||S.qn!==inpQn){inp.value="";shotTk=-1}inpQn=S.qn;
+      if(mine&&matchMedia("(pointer: fine)").matches)setTimeout(()=>inp.focus({preventScroll:true}),30)}
     $("pkPill").hidden=true}
   if(S.ph==="lobby"&&S.players&&S.players.length>=PK.MAX&&!S.players.some(p=>p.id===ME.id)&&Date.now()-JOINED_AT<6000){fail("that run is full. find another or start your own.");return}
   render()}
@@ -211,8 +214,9 @@ function onReply(r){waiting=false;const inp=$("pkIn");
   else{pill(esc(r.m),true);inp.select()}
   inp.disabled=false}
 function pill(h,bad){const p=$("pkPill");p.innerHTML=h;p.hidden=false;p.classList.toggle("bad",!!bad)}
-function shoot(e){e.preventDefault();if(!S||S.ph!=="play"||waiting)return;const p=S.players[S.turn];if(!p||p.id!==ME.id)return;
-  const v=$("pkIn").value.trim();if(!v)return;waiting=true;$("pkPill").hidden=true;send("ans",{from:ME.id,text:v,tk:S.tk})}
+function shoot(e){e.preventDefault();if(!S||S.ph!=="play"||waiting)return;const p=S.players[S.turn];
+  if(!p||p.id!==ME.id){if($("pkIn").value.trim())pill("locked and loaded. it shoots when you press enter on your turn");return}
+  const v=$("pkIn").value.trim();if(!v)return;waiting=true;shotTk=S.tk;$("pkPill").hidden=true;send("ans",{from:ME.id,text:v,tk:S.tk})}
 
 // ---------- ui ----------
 const TCOL=["var(--t0)","var(--t1)","var(--t2)","var(--t3)","var(--t4)","var(--t5)"];
@@ -243,10 +247,17 @@ function render(){if(!$("pk_home"))return;
     $("pkFeed").innerHTML=(S.feed||[]).slice().reverse().map(f=>`<div class="${esc(f.c)}"${/^t\d$/.test(f.c)?` style="color:${TCOL[+f.c[1]]}"`:""}>${esc(f.t)}</div>`).join("")||`<div class="dim">tip off. first one up has the rock</div>`;
     const said=S.said||[];$("pkSaidH").textContent=`ALREADY SAID · ${said.length}`;
     $("pkSaid").innerHTML=said.slice().reverse().map(x=>`<span>${esc(x.n)}</span>`).join("");
-    const inp=$("pkIn");$("pkTurn").textContent=!meIn?"you're watching · you're in the next run":mine?"YOU'VE GOT THE ROCK":`${p.n||""} has the rock`;
+    const inp=$("pkIn"),meP=S.players.find(x=>x.id===ME.id),canType=meIn&&meP&&!meP.out&&S.ph==="play";
+    let nxt=null;if(S.ph==="play"){const n=S.players.length;for(let k=1;k<n;k++){const q=S.players[(S.turn+k)%n];if(!q.out){nxt=q;break}}}
+    const onDeck=!mine&&nxt&&nxt.id===ME.id;
+    $("pkTurn").textContent=!meIn?"you're watching · you're in the next run":meP&&meP.out?"you're out · watch the rest":mine?"YOU'VE GOT THE ROCK":`${p.n||""} has the rock${onDeck?" · you're on deck":""}`;
     $("pkTurn").classList.toggle("mine",mine);$("pkBar").classList.toggle("mine",mine);
-    inp.disabled=!mine||waiting;$("pkShoot").disabled=!mine||waiting;inp.placeholder=mine?"your answer…":"not your turn";
-    if(!mine){inp.value="";$("pkPill").hidden=true}
+    inp.disabled=!canType||(mine&&waiting);$("pkShoot").disabled=!mine||waiting;$("pkShoot").textContent=mine?"SHOOT":"WAIT";
+    inp.placeholder=mine?"your answer…":canType?"type your next one…":"";
+    if(!canType)inp.value="";
+    // heads up if someone else already said what's waiting in your box
+    if(canType&&!mine&&inp.value.trim()){const k=keyOf(inp.value);if((S.said||[]).some(x=>x.k===k))pill(`“${esc(inp.value.trim())}” just got said. pick another`,true);else if($("pkPill").classList.contains("bad"))$("pkPill").hidden=true}
+    else if(!mine)$("pkPill").hidden=true;
     tickUi();return}
   if(S.ph==="final"){view("final");const f=S.fin||{},by=id=>S.players.find(p=>p.id===id);
     const w=by(f.w),m=by(f.mvp);$("pkWin").textContent=w?(w.id===ME.id?"🏆 YOU":"🏆 "+w.n.toUpperCase()):"NOBODY";
@@ -259,7 +270,7 @@ function render(){if(!$("pk_home"))return;
     $("pkAgain").hidden=!HOST;$("pkAgainNote").textContent=HOST?"":"the host can run it back";return}
 }
 // Sarah, Dec 18: make a new question impossible to miss: a NEW QUESTION banner drops over the card and the card glows
-let lastQn=0,lastRate=null;
+let lastQn=0,lastRate=null,shotTk=-1,inpQn=0;
 function flashQ(){const b=$("pkNewQ"),c=$("pkCard");if(!b)return;b.textContent=`NEW QUESTION · #${S.qn}`;
   b.classList.remove("on");c.classList.remove("glow");void b.offsetWidth;b.classList.add("on");c.classList.add("glow");
   clearTimeout(flashQ._t);flashQ._t=setTimeout(()=>{b.classList.remove("on");c.classList.remove("glow")},2600);try{APP.buzz(3)}catch(e){}}
@@ -279,7 +290,13 @@ function build(){const pg=$("pickPage");if(!pg||$("pk_home"))return;
 #pickPage .pk-k{font-family:var(--f-logo);font-size:10px;color:var(--dim);letter-spacing:.12em;margin-bottom:6px}
 #pickPage input{width:100%;box-sizing:border-box;font-family:var(--f-px);font-size:24px;background:#0b1124;color:var(--chalk);border:3px solid var(--amber);padding:10px 12px;outline:none}
 #pickPage .pk-row{display:flex;gap:8px;margin:0 6px 12px}.pk-row input{flex:1}
-#pickPage .pk-row .btn{margin:0;width:auto;font-size:18px}
+#pickPage .pk-row{align-items:stretch}#pickPage .pk-row .btn{margin:0;width:auto;font-size:18px}
+/* Sarah, Dec 18: JOIN and SHOOT sit flush with their boxes: same height, same yellow outline, no drop shadow */
+#pickPage .pk-row .btn,#pickPage .pk-form .btn{box-shadow:none;border:3px solid var(--amber);background:#0b1124;height:auto;min-height:0;padding:0 16px;display:flex;align-items:center;justify-content:center;flex:0 0 96px;width:96px;letter-spacing:.14em;transform:none}
+#pickPage .pk-row .btn:hover,#pickPage .pk-form .btn:hover{background:var(--panel-2)}
+#pickPage .pk-row .btn:active,#pickPage .pk-form .btn:active{transform:none;box-shadow:none;background:var(--amber);color:var(--ink)}
+#pickPage .pk-form .btn:disabled{border-color:#24345e}
+#pickPage .pk-row input,#pickPage .pk-form input{height:52px}#pickPage .pk-clock{height:52px;box-sizing:border-box}
 #pickPage .btn.pk-find{background:var(--turf);color:var(--ink);text-shadow:none}
 #pickPage .btn small{display:block;font-size:15px;letter-spacing:.06em;text-transform:none;opacity:.8;margin-top:4px}
 #pickPage .pk-msg{min-height:22px;text-align:center;color:var(--red);font-size:20px;margin:4px 6px 8px}
@@ -394,6 +411,7 @@ function build(){const pg=$("pickPage");if(!pg||$("pk_home"))return;
   $("pkMix").onclick=e=>{const b=e.target.closest("button[data-mix]");if(!b||!HOST||!S||S.ph!=="lobby")return;S.mix=b.dataset.mix;push();render()};
   $("pkTip").onclick=()=>tipOff();
   $("pkForm").onsubmit=shoot;
+  $("pkIn").addEventListener("input",()=>{if(S&&S.ph==="play"&&S.players[S.turn]&&S.players[S.turn].id!==ME.id)render()});
   $("pkAgain").onclick=()=>runItBack();
   $("pkShare").onclick=e=>{const t=shareText();if(navigator.share)navigator.share({text:t}).catch(()=>{});else copy(t,e.target)};
   pg.querySelectorAll("[data-pkleave]").forEach(b=>b.onclick=async()=>{await leave();view("home");$("pkMsg").textContent=""});
