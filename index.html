@@ -12,6 +12,7 @@
 </script>
 <script src="//ezoicanalytics.com/analytics.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="fonts/VT323.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/PressStart2P.woff2" as="font" type="font/woff2" crossorigin><!-- Dec 18: fonts load before first paint (less layout shift) -->
 <meta name="theme-color" content="#060a16">
 <!-- Google Analytics: page views. Only on scorillion.io (not the app or previews); ads features and Google signals off. -->
 <script>/* archive sign-in link (Supabase Auth): take the token out of the address before anything (incl. analytics) reads it */
@@ -519,25 +520,21 @@ body.in-end .hud,body.in-lobby .hud{top:0;padding-top:calc(env(safe-area-inset-t
 /* Ezoic side rails (Kyle, Dec 18): side rail ads are 160px wide, so on computers the depth meter (rail, ticks, YOU marker, right-side labels) sits 170px in from the right edge. Ad-free devices (html.adfree) keep it at the edge */
 @media (min-width:1024px){html:not(.adfree) #rail{right:calc(26px + 170px)}html:not(.adfree) .tick{right:calc(10px + 170px)}html:not(.adfree) #you{right:calc(8px + 170px)}html:not(.adfree) .mark.r{right:calc(16px + 54px + 170px)}html:not(.adfree) .tline{right:calc(64px + 170px)}}
 @media (max-width:520px){.meta .sep{display:block;height:0;overflow:hidden}.btn.go{font-size:clamp(18px,5.8vw,24px);letter-spacing:.12em;text-indent:.12em;padding:14px 10px}}
-/* Ezoic anchor ad (from Ezoic, Dec 15): lift the fixed panels above the bottom anchor ad. Falls back to 0 when there's no anchor. */
-body:not(.kb) #game,
-#lobby,
-#end {
-  bottom: var(--ez-anchor-bottom-h, 0px);
-}
-#lobbyFoot {
-  bottom: var(--ez-anchor-bottom-h, 0px);
-}
+:root{--ezA:var(--ez-anchor-bottom-h,0px)}
+/* Ezoic anchor ad (from Ezoic, Dec 15). Dec 18 CLS fix (same as scorillion.io): "translate" instead of "bottom", so the anchor sliding in isn't counted as layout shift */
+body:not(.kb) #bar{translate:0 calc(-1 * var(--ezA))}
+body:not(.kb) #result{translate:0 calc(var(--ezA) / -2)}
+#lobby>:not(#lobbyFoot){translate:0 calc(var(--ezA) / -2)}
+#lobbyFoot{translate:0 calc(-1 * var(--ezA))}
+#end{bottom:var(--ezA)}
 @media (min-width:721px) and (min-height:501px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 98px);padding-bottom:86px}}
 /* Sarah, Dec 16: on phones the menu sat cramped near the top; center it between the menu button and the footer instead */
 @media (max-width:720px){#lobby{justify-content:safe center;padding-top:calc(env(safe-area-inset-top,0px) + 132px);padding-bottom:84px}}
 /* Sarah, Dec 15: remove the stadium; the glow (#glow) stays */
 #stadium{display:none!important}
-#glow{bottom:var(--ez-anchor-bottom-h,0px)} /* keep the faint light just above the anchor ad */
+#glow{translate:0 calc(-1 * var(--ezA))} /* keep the faint light just above the anchor ad */
 /* Lift the stadium above the anchor on the home screen (from Ezoic, Dec 15). */
-body.in-lobby #world {
-  bottom: var(--ez-anchor-bottom-h, 0px);
-}
+body.in-lobby #world{translate:0 calc(-1 * var(--ezA))}
 :root{--home-scale:.85}
 .btn.pk-cta{width:100%;font-size:19px;padding:10px 8px;letter-spacing:.14em;color:var(--ball)}.btn.pk-cta span{color:var(--dim);font-size:15px;letter-spacing:.06em;text-transform:none}
 </style>
@@ -1569,7 +1566,7 @@ function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children
   const avail=$("lobbyFoot").getBoundingClientRect().top-16-(lb.getBoundingClientRect().top+parseFloat(getComputedStyle(lb).paddingTop));
   if(C>avail)set(Math.max(window.innerWidth<=720?.8:.56,S*avail/C))}
 // Ezoic sets --ez-anchor-bottom-h when its bottom ad shows: hide the gray staging ad boxes then.
-{let lastWB=null;setInterval(()=>{const w=$("world");if(!w)return;const v=getComputedStyle(w).bottom;if(v!==lastWB){lastWB=v;
+{let lastWB=null;setInterval(()=>{const v=getComputedStyle(document.documentElement).getPropertyValue("--ez-anchor-bottom-h")||"0";if(v!==lastWB){lastWB=v;
   document.documentElement.classList.toggle("ez-anchor",parseFloat(v)>0);fitLobby()}},500)}
 // climbing into a sunrise: night navy at the start, light morning blue near the top
 const SKY=[[0,[16,20,54]],[700,[17,24,62]],[2000,[21,32,76]],[5000,[28,46,98]],[12000,[35,60,116]],[22000,[40,70,130]],[35000,[46,80,142]]]; // subtle: even the top stays a deep blue
