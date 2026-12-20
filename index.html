@@ -1228,7 +1228,8 @@ function noteQ(q,key){
     if(key==="h_lost")return "Name a player whose team lost in the NBA Finals (1947-2026 Finals).";}
 if(key==="n_top5")return "Name a top-5 pick in the NFL draft (1974-2026 drafts).";  // Sarah, Dec 12: years, not "onwards"
   if(key==="h_undr")return "Name an NBA player who went undrafted and played in an NBA game (1980-2026).";  // Sarah, Dec 12
-  if(key==="nfl_college")return q.replace(/^Name an NFL player who played college football at (.+) \(1974 onwards\)\.$/,(m,s)=>`Name ${/^[AEIO]|^[FHLMNRSX][A-Z]/.test(s)?"an":"a"} ${s} alum who played in an NFL game (1974 onwards).`);
+  // Sarah, Dec 19 (T-Bob Hebert signed with the Rams but never played): from the Dec 20 games on, "(all time)" reads "<school> alum who played in an NFL game"
+  if(key==="nfl_college")return q.replace(/^Name an NFL player who played college football at (.+) \((1974 onwards|all time)\)\.$/,(m,s,t)=>t==="all time"&&etDate()<"2026-12-20"?m:`Name ${/^[AEIO]|^[FHLMNRSX][A-Z]/.test(s)?"an":"a"} ${s} alum who played in an NFL game (${t}).`);
   const t=QNOTE[key];return t&&!q.includes("(")?(q.endsWith("U.S.")?q+" "+t+".":q.replace(/\.$/," "+t+".")):q}
 // From WORD_FROM (Dec 9, live mid-day at her request), Sarah Dec 9: never say "debuted" (answer lists are "played in" since then), and every decade spells out its years,
 // e.g. "the 1980s (1980-1989)". The Premier League began in 1992 and nflverse rosters in 1974, so those ranges start there.
