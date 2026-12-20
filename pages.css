@@ -32,3 +32,11 @@ details p{margin:8px 0 4px 22px;color:#d6d2c4}
 /* ad slots (Dec 14): hidden until ads are approved; staging shows gray boxes */
 .adslot{display:none}
 html.ads-preview .adslot{display:flex;align-items:center;justify-content:center;margin:22px auto;width:100%;max-width:336px;min-height:250px;border:2px dashed #5d739c;background:repeating-linear-gradient(45deg,rgba(93,115,156,.10) 0 10px,rgba(93,115,156,.04) 10px 20px);color:#8d97b5;font-size:15px;letter-spacing:.14em;text-align:center}
+details.sec{padding:12px 0}
+details.sec summary{color:var(--amber);font-size:24px;letter-spacing:.04em}
+details.sec summary::before{color:var(--amber)}
+details.sec>:not(summary){margin-left:22px}
+details.sec>ul{padding-left:22px}
+details.sec p{margin:8px 0 10px 22px;color:var(--chalk)}
+main>p+details.sec{margin-top:22px}
+details.sec+p.dim{margin-top:18px}
