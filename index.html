@@ -523,6 +523,7 @@ body.in-end .hud,body.in-lobby .hud{top:0;padding-top:calc(env(safe-area-inset-t
 :root{--ezA:var(--ez-anchor-bottom-h,0px)}
 /* Results page ads (Sarah, Dec 30): two in-page spots, only filled by endAds() in the Ezoic block at the bottom. Empty = hidden. */
 .endad{display:none}.endad.on{display:block;text-align:center;max-width:100%;overflow:hidden}.endad.wait{min-height:250px}
+@media (min-width:768px){.endad.on{width:728px;max-width:none;align-self:center}} /* Ezoic serves 728px banners here; the 640px column cut them off */
 /* Ezoic anchor ad (from Ezoic, Dec 15). Dec 18 CLS fix (same as scorillion.io): "translate" instead of "bottom", so the anchor sliding in isn't counted as layout shift */
 body:not(.kb) #bar{translate:0 calc(-1 * var(--ezA))}
 body:not(.kb) #result{translate:0 calc(var(--ezA) / -2)}
