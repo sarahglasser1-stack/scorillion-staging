@@ -524,6 +524,8 @@ body.in-end .hud,body.in-lobby .hud{top:0;padding-top:calc(env(safe-area-inset-t
 /* Results page ads (Sarah, Dec 30): two in-page spots, only filled by endAds() in the Ezoic block at the bottom. Empty = hidden. */
 .endad{display:none}.endad.on{display:block;text-align:center;max-width:100%;overflow:hidden}.endad.wait{min-height:250px}
 @media (min-width:768px){.endad.on{width:728px;max-width:none;align-self:center}} /* Ezoic serves 728px banners here; the 640px column cut them off */
+/* Home screen ad (Sarah, Dec 30): computers only, filled by the Ezoic block at the bottom. Empty = hidden. */
+#homeAd{display:none}#homeAd.on{display:block;flex:none;width:728px;text-align:center}#homeAd.wait{min-height:90px}
 /* Ezoic anchor ad (from Ezoic, Dec 15). Dec 18 CLS fix (same as scorillion.io): "translate" instead of "bottom", so the anchor sliding in isn't counted as layout shift */
 body:not(.kb) #bar{translate:0 calc(-1 * var(--ezA))}
 body:not(.kb) #result{translate:0 calc(var(--ezA) / -2)}
@@ -680,6 +682,7 @@ body.in-lobby #world{translate:0 calc(-1 * var(--ezA))}
     </div>
     <div class="adslot" data-slot="home" data-size="320x50" aria-hidden="true"><span>AD · 320x50 · HOME</span></div>
   </div>
+  <div id="homeAd"></div>
   <footer class="sitefoot" id="lobbyFoot"><a href="box.html">BOX SCORE</a><a href="about.html">ABOUT</a><a href="faq.html">FAQ</a><a href="privacy.html">PRIVACY</a><a href="contact.html">CONTACT</a><small>© 2026 SCORILLION · <a href="games/">PAST ANSWERS</a></small></footer>
 </section>
 
@@ -1563,12 +1566,13 @@ function fitStadium(){fitLobby()}
 // Computers: the home menu sits centered between the top bar and the footer (above the Ezoic anchor ad when it shows).
 // If it doesn't fit, scale the whole menu down evenly (never below 70%) instead of letting it run under the footer.
 // Dec 16 (Sarah): with ads on, the computer home screen felt cramped, so the whole menu runs at --home-scale (85%).
-function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom="";
+function fitLobby(){const lb=$("lobby");if(!lb)return;for(const c of lb.children)if(c.id!=="lobbyFoot"&&c.id!=="homeAd")c.style.zoom="";
   if(!document.body.classList.contains("in-lobby"))return;
   const S=window.innerWidth<=720?1:(parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--home-scale"))||1);
-  const set=z=>{for(const c of lb.children)if(c.id!=="lobbyFoot")c.style.zoom=z.toFixed(3)};if(S!==1)set(S);
+  const set=z=>{for(const c of lb.children)if(c.id!=="lobbyFoot"&&c.id!=="homeAd")c.style.zoom=z.toFixed(3)};if(S!==1)set(S);
   const C=$("howBtn").getBoundingClientRect().bottom-lb.firstElementChild.getBoundingClientRect().top;
-  const avail=$("lobbyFoot").getBoundingClientRect().top-16-(lb.getBoundingClientRect().top+parseFloat(getComputedStyle(lb).paddingTop));
+  const ft=$("lobbyFoot").getBoundingClientRect().top;const ha=$("homeAd"),adH=ha&&ha.offsetHeight?ha.offsetHeight+22:0; // home ad under the menu + the gap above it
+  const avail=ft-16-adH-(lb.getBoundingClientRect().top+parseFloat(getComputedStyle(lb).paddingTop));
   if(C>avail)set(Math.max(window.innerWidth<=720?.8:.56,S*avail/C))}
 // Ezoic sets --ez-anchor-bottom-h when its bottom ad shows: hide the gray staging ad boxes then.
 {let lastWB=null;setInterval(()=>{const v=getComputedStyle(document.documentElement).getPropertyValue("--ez-anchor-bottom-h")||"0";if(v!==lastWB){lastWB=v;
@@ -2448,6 +2452,25 @@ loadIndex().then(()=>{$("loadNote").textContent="";
   ezstandalone.cmd.push(function () {
     ezstandalone.showAds();
   });
+  // Home screen, computers only (Sarah, Dec 30): one 728x90 under the menu, loaded once, the first time the home screen
+  // shows. Phones and short windows have no room for it. Never on screen during a game, since it sits inside the home screen.
+  (function () {
+    var box = document.getElementById("homeAd"), lob = document.getElementById("lobby"), ID = 103, seen;
+    var fits = function () { return window.innerWidth >= 1000 && window.innerHeight >= 740; };
+    var paid = function () { try { return window.__adfree || paidHere(); } catch (e) { return !!window.__adfree; } };
+    var go = function () {
+      if (lob.hidden || !fits() || paid()) return;
+      if (seen) seen.disconnect();
+      box.className = "on wait"; fitLobby();
+      ezstandalone.cmd.push(function () {
+        box.innerHTML = '<div id="ezoic-pub-ad-placeholder-' + ID + '"></div>';
+        ezstandalone.showAds(ID);
+        setTimeout(function () { box.classList.remove("wait"); fitLobby(); }, 10000); // no ad came back: close the gap
+      });
+      window.addEventListener("resize", function () { box.classList.toggle("on", fits()); fitLobby(); });
+    };
+    seen = new MutationObserver(go); seen.observe(lob, { attributes: true, attributeFilter: ["hidden"] }); go();
+  })();
   // Results page: placeholders 111 (after the climb log) and 112 (before the box score). They are created only when the
   // results open, so no ad loads behind the game, and rebuilt for each finished game. Paid devices and the app get none.
   window.endAds = function () {
