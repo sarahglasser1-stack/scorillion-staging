@@ -2465,6 +2465,12 @@ loadIndex().then(()=>{$("loadNote").textContent="";
       ezstandalone.cmd.push(function () {
         box.innerHTML = '<div id="ezoic-pub-ad-placeholder-' + ID + '"></div>';
         ezstandalone.showAds(ID);
+        // only a 728x90 fits here: if anything taller comes back, take it off instead of squeezing the menu
+        if (window.ResizeObserver) new ResizeObserver(function (_, ro) {
+          if (box.offsetHeight <= 150) return;
+          ro.disconnect(); fits = function () { return false; }; box.className = "";
+          if (ezstandalone.destroyPlaceholders) ezstandalone.destroyPlaceholders(ID); box.innerHTML = ""; fitLobby();
+        }).observe(box);
         setTimeout(function () { box.classList.remove("wait"); fitLobby(); }, 10000); // no ad came back: close the gap
       });
       window.addEventListener("resize", function () { box.classList.toggle("on", fits()); fitLobby(); });
