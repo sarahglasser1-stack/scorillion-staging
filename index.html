@@ -521,6 +521,8 @@ body.in-end .hud,body.in-lobby .hud{top:0;padding-top:calc(env(safe-area-inset-t
 @media (min-width:1024px){html:not(.adfree) #rail{right:calc(26px + 170px)}html:not(.adfree) .tick{right:calc(10px + 170px)}html:not(.adfree) #you{right:calc(8px + 170px)}html:not(.adfree) .mark.r{right:calc(16px + 54px + 170px)}html:not(.adfree) .tline{right:calc(64px + 170px)}}
 @media (max-width:520px){.meta .sep{display:block;height:0;overflow:hidden}.btn.go{font-size:clamp(18px,5.8vw,24px);letter-spacing:.12em;text-indent:.12em;padding:14px 10px}}
 :root{--ezA:var(--ez-anchor-bottom-h,0px)}
+/* Results page ads (Sarah, Dec 30): two in-page spots, only filled by endAds() in the Ezoic block at the bottom. Empty = hidden. */
+.endad{display:none}.endad.on{display:block;text-align:center;max-width:100%;overflow:hidden}.endad.wait{min-height:250px}
 /* Ezoic anchor ad (from Ezoic, Dec 15). Dec 18 CLS fix (same as scorillion.io): "translate" instead of "bottom", so the anchor sliding in isn't counted as layout shift */
 body:not(.kb) #bar{translate:0 calc(-1 * var(--ezA))}
 body:not(.kb) #result{translate:0 calc(var(--ezA) / -2)}
@@ -725,6 +727,7 @@ body.in-lobby #world{translate:0 calc(-1 * var(--ezA))}
     <button class="btn arch-cta" id="archBtn" hidden>PLAY THE ARCHIVE</button>
 
     <div class="sec"><h2>CLIMB LOG <span>HIGHER = RARER</span></h2><div class="climb" id="climbLog"></div></div>
+    <div class="endad" id="endAd111"></div>
 
 <div class="adslot" data-slot="end-1" data-size="300x250" aria-hidden="true"><span>AD · 300x250 · RESULTS, AFTER CLIMB LOG</span></div>
     <div class="sec"><h2>THE SCOUTING REPORT</h2><table class="bands" id="bands"></table></div>
@@ -743,6 +746,7 @@ body.in-lobby #world{translate:0 calc(-1 * var(--ezA))}
     <div class="ring ping" id="ping" hidden aria-live="polite"></div>
     <pre id="shareText" hidden></pre>
 
+    <div class="endad" id="endAd112"></div>
     <div class="sec"><h2>THE BOX SCORE <span>TAP A ROUND FOR OTHER ANSWERS</span></h2><div id="boxScore"></div></div>
 
 <div class="adslot" data-slot="end-2" data-size="300x250" aria-hidden="true"><span>AD · 300x250 · RESULTS, AFTER BOX SCORE</span></div>
@@ -1969,7 +1973,7 @@ function renderEnd(g){ window._tl=null; window._pct=null; tierLines(null);
   $("copied").textContent=""; $("logbook").innerHTML=(SP?`${SP.name} STREAK <b>${sportStreak(g.mode)}</b>`:logStats()||"First game in the books.")+(()=>{const b=g.mode==="daily"?newBadge():null;return b?`<span class="newb">NEW BADGE: ${b[1]} ${b[2]}</span>`:""})();
   const tick=()=>{$("nextDay").innerHTML="NEXT GAME IN <b>"+untilMidnight()+"</b>"};tick();clearInterval(window._nd);window._nd=setInterval(tick,30000);
   setAlt(ft); pips(g.results,-1); $("hudScore").textContent=t; $("pipLabel").textContent=(g.mode==="archive"?archName(g)+"ARCHIVE #":SP?SP.name+" #":"GAME #")+g.num;
-  show("end"); $("end").scrollTop=0; PUSH.card(g);
+  show("end"); $("end").scrollTop=0; if(window.endAds)endAds(); PUSH.card(g);
   $("lb").hidden=true;LB.t0=performance.now();
   // g.ret = coming back to a game already finished today (TODAY'S RESULTS after a refresh or a new visit):
   // the leaderboard box still shows (Sarah, Dec 13: it vanished after a refresh), but no name pop-up (Sarah, Dec 11)
@@ -2443,5 +2447,25 @@ loadIndex().then(()=>{$("loadNote").textContent="";
   ezstandalone.cmd.push(function () {
     ezstandalone.showAds();
   });
+  // Results page: placeholders 111 (after the climb log) and 112 (before the box score). They are created only when the
+  // results open, so no ad loads behind the game, and rebuilt for each finished game. Paid devices and the app get none.
+  window.endAds = function () {
+    var ids = [111, 112], box = function (id) { return document.getElementById("endAd" + id); };
+    var off = window.__adfree;
+    try { off = off || paidHere(); } catch (e) {}
+    if (off) { ids.forEach(function (id) { box(id).className = "endad"; box(id).innerHTML = ""; }); return; }
+    ezstandalone.cmd.push(function () {
+      if (document.getElementById("end").hidden) return;
+      if (box(111).firstChild && ezstandalone.destroyPlaceholders) ezstandalone.destroyPlaceholders(111, 112);
+      ids.forEach(function (id) {
+        box(id).innerHTML = '<div id="ezoic-pub-ad-placeholder-' + id + '"></div>';
+        box(id).className = "endad on wait";
+      });
+      ezstandalone.showAds(111, 112);
+      clearTimeout(window._endAdT);
+      // no ad came back: close the gap
+      window._endAdT = setTimeout(function () { ids.forEach(function (id) { box(id).classList.remove("wait"); }); }, 10000);
+    });
+  };
 </script>
 
